@@ -4,9 +4,9 @@ namespace SimpleTaskManager.Repositories.IRepositories
 {
     public interface IBaseRepository<T> where T: class
     {
-        Task<OperationDetailsResponse> CreateAsync(T entity);
-        Task<OperationDetailsResponse> UpdateAsync(T entity);
-        Task<OperationDetailsResponse> DeleteAsync(Guid id);
+        Task<T> CreateAsync(T entity);
+        Task<bool> UpdateAsync(T entity);
+        Task<bool> DeleteAsync(Guid id);
         IQueryable<T> GetQuery();
     }
 }

@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SimpleTaskManager.Data;
-using SimpleTaskManager.Models.DBModels;
+using SimpleTaskManager.DTOs.Task;
+using SimpleTaskManager.Entities;
 using SimpleTaskManager.Models.Responses;
-using SimpleTaskManager.Models.Task;
 using SimpleTaskManager.Services;
 using SimpleTaskManager.Services.IServices;
 
@@ -27,32 +27,47 @@ namespace SimpleTaskManager.Controllers
         //{
         //    return await _taskService.GetTasks();
         //}
-        public async Task<ActionResult<List<TaskItem>>> GetTasks()
+        public async Task<IActionResult> GetTasks()
         {
-            return Ok(await _taskService.GetTasksList());
+            var result = await _taskService.GetTasksList();
+            return Ok(result.Data);
         }
 
         [HttpGet("{id}")]
-
-        public async Task<ActionResult<TaskItem>> GetById(Guid id)
+        public async Task<IActionResult> GetTaskById(Guid id)
         {
-            var task = await _taskService.GetTaskById(id);
-            if (task == null)
+            var result = await _taskService.GetTaskById(id);
+            if(!result.IsSuccess)
             {
-                return NotFound("Task not found!");
+                return NotFound(result.ErrorCode);
             }
-            return Ok(task);
+            return Ok(result.Data);
         }
         [HttpPost]
-
-        public async Task<ActionResult<OperationDetailsResponse>> CreateTask([FromBody] CreateTaskRequestModel taskData)
+        public async Task<IActionResult> CreateTask([FromBody] CreateTaskDto taskDto)
         {
-            return await _taskService.CreateTask(taskData);
+            var result = await _taskService.CreateTask(taskDto);
+            return CreatedAtAction(nameof(GetTaskById), new { id = result.Data.Id }, result.Data);
+        }
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateTask(Guid id, [FromBody] UpdateTaskDto taskDto)
+        {
+            var result = await _taskService.UpdateTask(id, taskDto);
+            if (!result.IsSuccess)
+            {
+                return NotFound(result.ErrorCode);
+            }
+            return NoContent();
         }
         [HttpDelete("{id}")]
-        public async Task<ActionResult<OperationDetailsResponse>> DeleteTaskById(Guid id)
+        public async Task<IActionResult> DeleteTaskById(Guid id)
         {
-            return await _taskService.DeleteTask(id);
+            var result = await _taskService.DeleteTask(id);
+            if (!result.IsSuccess)
+            {
+                return NotFound(result.ErrorCode);
+            }
+            return NoContent();
         }
     }
 }

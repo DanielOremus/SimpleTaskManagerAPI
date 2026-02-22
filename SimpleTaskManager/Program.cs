@@ -1,7 +1,8 @@
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using SimpleTaskManager.Data;
-using SimpleTaskManager.Models.DBModels;
-using SimpleTaskManager.Models.DBModels.BaseModels;
+using SimpleTaskManager.Entities;
+using SimpleTaskManager.Middlewares;
 using SimpleTaskManager.Repositories;
 using SimpleTaskManager.Repositories.IRepositories;
 using SimpleTaskManager.Services;
@@ -12,9 +13,8 @@ var connectioString = builder.Configuration.GetConnectionString("DefaultConnecti
 // Add services to the container.
 builder.Services.AddDbContext<ApplicationDbContext>(options => options.UseNpgsql(connectioString));
 //Repositories
-builder.Services.AddScoped<IBaseRepository<TaskItem>, TaskRepository>();
+builder.Services.AddScoped<ITaskRepository, TaskRepository>();
 //Services
-builder.Services.AddScoped<ICRUDService<TaskItem>, CRUDService<TaskItem>>();
 builder.Services.AddScoped<ITaskService, TaskService>();
 //------
 builder.Services.AddControllers();
@@ -30,6 +30,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwagger();
     app.UseSwaggerUI();
 }
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseHttpsRedirection();
 

@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using SimpleTaskManager.Models.DBModels;
+using SimpleTaskManager.Entities;
 
 namespace SimpleTaskManager.Data
 {

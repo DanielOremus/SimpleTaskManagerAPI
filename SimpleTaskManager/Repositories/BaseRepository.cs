@@ -1,70 +1,48 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SimpleTaskManager.Data;
-using SimpleTaskManager.Models.DBModels.BaseModels;
-using SimpleTaskManager.Models.Responses;
+using SimpleTaskManager.Entities;
 using SimpleTaskManager.Repositories.IRepositories;
 
 namespace SimpleTaskManager.Repositories
 {
-    public class BaseRepository<T>: IBaseRepository<T> where T: BaseModel
+    public class BaseRepository<T>: IBaseRepository<T> where T: BaseEntity
     {
-        //private DbSet<T> entities;
-        private readonly ApplicationDbContext _dbContext;
+        protected readonly ApplicationDbContext _dbContext;
         protected DbSet<T> Entities => _dbContext.Set<T>();
-        public BaseRepository(ApplicationDbContext dbContext)
+        protected ILogger<BaseRepository<T>> _logger;
+        public BaseRepository(ApplicationDbContext dbContext, ILogger<BaseRepository<T>> logger)
         {
             _dbContext = dbContext;
+            _logger = logger;
         }
         public IQueryable<T> GetQuery() => Entities.AsQueryable();
-        public virtual async Task<OperationDetailsResponse> CreateAsync(T entity)
+        public virtual async Task<T> CreateAsync(T entity)
         {
-            try
-            {
-                Entities.Add(entity);
+                await Entities.AddAsync(entity);
                 await _dbContext.SaveChangesAsync();
-                return new OperationDetailsResponse { Success = true };   
-            }
-            catch (Exception ex)
-            {
-                return new OperationDetailsResponse { Success = false, Message = ex.Message };
-            }
+                return entity;   
         }
-        public virtual async Task<OperationDetailsResponse> UpdateAsync(T entity)
+        public virtual async Task<bool> UpdateAsync(T entity)
         {
-            try
+            var found = await Entities.FirstOrDefaultAsync(i => i.Id == entity.Id);
+            if (found == null)
             {
-                var found = await Entities.FindAsync(entity.Id);
-                if (found == null)
-                {
-                    return new OperationDetailsResponse { Success = false, Message = $"Entity of type {typeof(T).Name} with Id {entity.Id} not found!" };
-                }
-                _dbContext.Entry(found).CurrentValues.SetValues(entity);
-                await _dbContext.SaveChangesAsync();
-                return new OperationDetailsResponse { Success = true };
+                return false;
             }
-            catch (Exception ex)
-            {
-                return new OperationDetailsResponse { Success = false, Message = ex.Message };
-            }
-        }
-        public virtual async Task<OperationDetailsResponse> DeleteAsync(Guid id)
+            _dbContext.Entry(found).CurrentValues.SetValues(entity);
+            await _dbContext.SaveChangesAsync();
+            return true;
+        }                    
+        public virtual async Task<bool> DeleteAsync(Guid id)
         {
-            try
+            var found = await Entities.FirstOrDefaultAsync(i => i.Id == id);
+            if (found == null)
             {
-                var found = await Entities.FirstOrDefaultAsync(i=>i.Id == id);
-                if (found == null)
-                {
-                    return new OperationDetailsResponse { Success = false, Message = $"Entity of type {typeof(T).Name} with Id {id} not found!" };
-
-                }
-                Entities.Remove(found);
-                await _dbContext.SaveChangesAsync();
-                return new OperationDetailsResponse { Success = true };
+                return false;
             }
-            catch (Exception ex)
-            {
-                return new OperationDetailsResponse { Success = false, Message = ex.Message };
-            }
+            Entities.Remove(found);
+            await _dbContext.SaveChangesAsync();
+            return true;
         }
     }
 }
